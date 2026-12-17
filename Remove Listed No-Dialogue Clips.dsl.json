@@ -1,0 +1,1333 @@
+{
+ "kind": "dsl",
+ "dsl": {
+  "version": 0,
+  "entry": "s01",
+  "blocks": {
+   "s01": {
+    "type": "if",
+    "inputs": {
+     "branches": [
+      {
+       "condition": {
+        "type": "logicNegate",
+        "inputs": {
+         "value": {
+          "type": "uiConfirm",
+          "inputs": {
+           "message": "Work on a COPY of your project (File > Save As) and save it before making the removal list.\n\nNext you choose the removal list (the file ending in \"removal list.csv\", usually in your Downloads folder). Nothing is removed until all listed clips are checked and you confirm.\n\nContinue?"
+          }
+         }
+        }
+       },
+       "body": [
+        {
+         "type": "endProgram"
+        }
+       ]
+      }
+     ]
+    },
+    "next": "s02"
+   },
+   "s02": {
+    "type": "setVar",
+    "inputs": {
+     "name": "listPath",
+     "value": {
+      "type": "openFileDialog",
+      "inputs": {
+       "cancelBehavior": "STOP"
+      }
+     }
+    },
+    "next": "s03"
+   },
+   "s03": {
+    "type": "setVar",
+    "inputs": {
+     "name": "expName",
+     "value": ""
+    },
+    "next": "s04"
+   },
+   "s04": {
+    "type": "setVar",
+    "inputs": {
+     "name": "checks",
+     "value": []
+    },
+    "next": "s05"
+   },
+   "s05": {
+    "type": "setVar",
+    "inputs": {
+     "name": "rows",
+     "value": []
+    },
+    "next": "s06"
+   },
+   "s06": {
+    "type": "setVar",
+    "inputs": {
+     "name": "rowCount",
+     "value": 0
+    },
+    "next": "s07"
+   },
+   "s07": {
+    "type": "spreadsheetForEachRow",
+    "inputs": {
+     "path": {
+      "var": "listPath"
+     },
+     "cellVars": [
+      "c0",
+      "c1",
+      "c2",
+      "c3",
+      "c4",
+      "c5"
+     ],
+     "skipEmpty": true
+    },
+    "body": [
+     {
+      "type": "if",
+      "inputs": {
+       "branches": [
+        {
+         "condition": {
+          "type": "logicCompare",
+          "inputs": {
+           "op": "EQ",
+           "a": {
+            "var": "c0"
+           },
+           "b": "NAME"
+          }
+         },
+         "body": [
+          {
+           "type": "setVar",
+           "inputs": {
+            "name": "expName",
+            "value": {
+             "var": "c1"
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "type": "if",
+      "inputs": {
+       "branches": [
+        {
+         "condition": {
+          "type": "logicCompare",
+          "inputs": {
+           "op": "EQ",
+           "a": {
+            "var": "c0"
+           },
+           "b": "CHECK"
+          }
+         },
+         "body": [
+          {
+           "type": "listPush",
+           "inputs": {
+            "name": "checks",
+            "value": [
+             {
+              "var": "c1"
+             },
+             {
+              "var": "c2"
+             },
+             {
+              "var": "c3"
+             }
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "type": "if",
+      "inputs": {
+       "branches": [
+        {
+         "condition": {
+          "type": "logicCompare",
+          "inputs": {
+           "op": "EQ",
+           "a": {
+            "var": "c0"
+           },
+           "b": "REMOVE"
+          }
+         },
+         "body": [
+          {
+           "type": "listPush",
+           "inputs": {
+            "name": "rows",
+            "value": [
+             {
+              "var": "c1"
+             },
+             {
+              "var": "c2"
+             },
+             {
+              "var": "c3"
+             },
+             {
+              "var": "c4"
+             },
+             {
+              "var": "c5"
+             }
+            ]
+           }
+          },
+          {
+           "type": "setVar",
+           "inputs": {
+            "name": "rowCount",
+            "value": {
+             "type": "mathArithmetic",
+             "inputs": {
+              "op": "ADD",
+              "a": {
+               "var": "rowCount"
+              },
+              "b": 1
+             }
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     }
+    ],
+    "next": "s08"
+   },
+   "s08": {
+    "type": "if",
+    "inputs": {
+     "branches": [
+      {
+       "condition": {
+        "type": "logicCompare",
+        "inputs": {
+         "op": "EQ",
+         "a": {
+          "var": "rowCount"
+         },
+         "b": 0
+        }
+       },
+       "body": [
+        {
+         "type": "fail",
+         "inputs": {
+          "message": "The chosen file has no REMOVE rows. Choose the removal list made by the No-Dialogue Clip Finder page."
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "next": "s09"
+   },
+   "s09": {
+    "type": "setVar",
+    "inputs": {
+     "name": "seqRef",
+     "value": {
+      "type": "prGetActiveSequenceRef",
+      "inputs": {}
+     }
+    },
+    "next": "s10"
+   },
+   "s10": {
+    "type": "setVar",
+    "inputs": {
+     "name": "seqName",
+     "value": {
+      "type": "prGetSequenceProperty",
+      "inputs": {
+       "property": "NAME"
+      }
+     }
+    },
+    "next": "s11"
+   },
+   "s11": {
+    "type": "if",
+    "inputs": {
+     "branches": [
+      {
+       "condition": {
+        "type": "logicCompare",
+        "inputs": {
+         "op": "NEQ",
+         "a": {
+          "var": "seqName"
+         },
+         "b": {
+          "var": "expName"
+         }
+        }
+       },
+       "body": [
+        {
+         "type": "if",
+         "inputs": {
+          "branches": [
+           {
+            "condition": {
+             "type": "logicNegate",
+             "inputs": {
+              "value": {
+               "type": "uiConfirm",
+               "inputs": {
+                "message": {
+                 "type": "textJoin",
+                 "inputs": {
+                  "items": [
+                   "The active sequence is \"",
+                   {
+                    "var": "seqName"
+                   },
+                   "\" but the list was made for \"",
+                   {
+                    "var": "expName"
+                   },
+                   "\".\n\nContinue anyway? (The clip counts and start times are still checked before anything is removed.)"
+                  ]
+                 }
+                }
+               }
+              }
+             }
+            },
+            "body": [
+             {
+              "type": "endProgram"
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "next": "s12"
+   },
+   "s12": {
+    "type": "forEachListItem",
+    "inputs": {
+     "list": {
+      "var": "checks"
+     },
+     "itemVar": "chk"
+    },
+    "body": [
+     {
+      "type": "setVar",
+      "inputs": {
+       "name": "trackClips",
+       "value": {
+        "type": "prListTrackItems",
+        "inputs": {
+         "track": {
+          "type": "textJoin",
+          "inputs": {
+           "items": [
+            {
+             "var": "seqRef"
+            },
+            "::TRACK\\",
+            {
+             "type": "listGet",
+             "inputs": {
+              "list": {
+               "var": "chk"
+              },
+              "where": "INDEX",
+              "index": 0
+             }
+            },
+            "#",
+            {
+             "type": "listGet",
+             "inputs": {
+              "list": {
+               "var": "chk"
+              },
+              "where": "INDEX",
+              "index": 1
+             }
+            }
+           ]
+          }
+         },
+         "kind": "CLIP"
+        }
+       }
+      }
+     },
+     {
+      "type": "setVar",
+      "inputs": {
+       "name": "nText",
+       "value": {
+        "type": "textJoin",
+        "inputs": {
+         "items": [
+          {
+           "type": "listLength",
+           "inputs": {
+            "list": {
+             "var": "trackClips"
+            }
+           }
+          }
+         ]
+        }
+       }
+      }
+     },
+     {
+      "type": "if",
+      "inputs": {
+       "branches": [
+        {
+         "condition": {
+          "type": "logicCompare",
+          "inputs": {
+           "op": "NEQ",
+           "a": {
+            "var": "nText"
+           },
+           "b": {
+            "type": "listGet",
+            "inputs": {
+             "list": {
+              "var": "chk"
+             },
+             "where": "INDEX",
+             "index": 2
+            }
+           }
+          }
+         },
+         "body": [
+          {
+           "type": "fail",
+           "inputs": {
+            "message": {
+             "type": "textJoin",
+             "inputs": {
+              "items": [
+               "Nothing was removed. ",
+               {
+                "type": "listGet",
+                "inputs": {
+                 "list": {
+                  "var": "chk"
+                 },
+                 "where": "INDEX",
+                 "index": 0
+                }
+               },
+               " track ",
+               {
+                "type": "listGet",
+                "inputs": {
+                 "list": {
+                  "var": "chk"
+                 },
+                 "where": "INDEX",
+                 "index": 1
+                }
+               },
+               " (counting from 0) has ",
+               {
+                "var": "nText"
+               },
+               " clips, but the list expects ",
+               {
+                "type": "listGet",
+                "inputs": {
+                 "list": {
+                  "var": "chk"
+                 },
+                 "where": "INDEX",
+                 "index": 2
+                }
+               },
+               ". The list must be made from the project as it was saved just before this run, with this sequence active."
+              ]
+             }
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     }
+    ],
+    "next": "s13"
+   },
+   "s13": {
+    "type": "setVar",
+    "inputs": {
+     "name": "checked",
+     "value": 0
+    },
+    "next": "s14"
+   },
+   "s14": {
+    "type": "forEachListItem",
+    "inputs": {
+     "list": {
+      "var": "rows"
+     },
+     "itemVar": "row"
+    },
+    "body": [
+     {
+      "type": "setVar",
+      "inputs": {
+       "name": "ref",
+       "value": {
+        "type": "textJoin",
+        "inputs": {
+         "items": [
+          {
+           "var": "seqRef"
+          },
+          "::TRACK\\",
+          {
+           "type": "listGet",
+           "inputs": {
+            "list": {
+             "var": "row"
+            },
+            "where": "INDEX",
+            "index": 1
+           }
+          },
+          "#",
+          {
+           "type": "listGet",
+           "inputs": {
+            "list": {
+             "var": "row"
+            },
+            "where": "INDEX",
+            "index": 2
+           }
+          },
+          "::ITEM\\CLIP#",
+          {
+           "type": "listGet",
+           "inputs": {
+            "list": {
+             "var": "row"
+            },
+            "where": "INDEX",
+            "index": 3
+           }
+          }
+         ]
+        }
+       }
+      }
+     },
+     {
+      "type": "setVar",
+      "inputs": {
+       "name": "cs",
+       "value": {
+        "type": "mathRound",
+        "inputs": {
+         "op": "ROUND",
+         "value": {
+          "type": "mathArithmetic",
+          "inputs": {
+           "op": "MULTIPLY",
+           "a": {
+            "type": "prGetTrackItemProperty",
+            "inputs": {
+             "item": {
+              "var": "ref"
+             },
+             "property": "START_SECONDS"
+            }
+           },
+           "b": 100
+          }
+         }
+        }
+       }
+      }
+     },
+     {
+      "type": "setVar",
+      "inputs": {
+       "name": "exp",
+       "value": {
+        "type": "listGet",
+        "inputs": {
+         "list": {
+          "var": "row"
+         },
+         "where": "INDEX",
+         "index": 4
+        }
+       }
+      }
+     },
+     {
+      "type": "if",
+      "inputs": {
+       "branches": [
+        {
+         "condition": {
+          "type": "logicOperation",
+          "inputs": {
+           "op": "AND",
+           "a": {
+            "type": "logicCompare",
+            "inputs": {
+             "op": "NEQ",
+             "a": {
+              "type": "textJoin",
+              "inputs": {
+               "items": [
+                {
+                 "var": "cs"
+                }
+               ]
+              }
+             },
+             "b": {
+              "var": "exp"
+             }
+            }
+           },
+           "b": {
+            "type": "logicOperation",
+            "inputs": {
+             "op": "AND",
+             "a": {
+              "type": "logicCompare",
+              "inputs": {
+               "op": "NEQ",
+               "a": {
+                "type": "textJoin",
+                "inputs": {
+                 "items": [
+                  {
+                   "type": "mathArithmetic",
+                   "inputs": {
+                    "op": "ADD",
+                    "a": {
+                     "var": "cs"
+                    },
+                    "b": 1
+                   }
+                  }
+                 ]
+                }
+               },
+               "b": {
+                "var": "exp"
+               }
+              }
+             },
+             "b": {
+              "type": "logicCompare",
+              "inputs": {
+               "op": "NEQ",
+               "a": {
+                "type": "textJoin",
+                "inputs": {
+                 "items": [
+                  {
+                   "type": "mathArithmetic",
+                   "inputs": {
+                    "op": "ADD",
+                    "a": {
+                     "var": "cs"
+                    },
+                    "b": -1
+                   }
+                  }
+                 ]
+                }
+               },
+               "b": {
+                "var": "exp"
+               }
+              }
+             }
+            }
+           }
+          }
+         },
+         "body": [
+          {
+           "type": "fail",
+           "inputs": {
+            "message": {
+             "type": "textJoin",
+             "inputs": {
+              "items": [
+               "Nothing was removed. Clip ",
+               {
+                "type": "listGet",
+                "inputs": {
+                 "list": {
+                  "var": "row"
+                 },
+                 "where": "INDEX",
+                 "index": 0
+                }
+               },
+               " (",
+               {
+                "type": "listGet",
+                "inputs": {
+                 "list": {
+                  "var": "row"
+                 },
+                 "where": "INDEX",
+                 "index": 1
+                }
+               },
+               " track ",
+               {
+                "type": "listGet",
+                "inputs": {
+                 "list": {
+                  "var": "row"
+                 },
+                 "where": "INDEX",
+                 "index": 2
+                }
+               },
+               ") starts at ",
+               {
+                "var": "cs"
+               },
+               " hundredths of a second, but the list says ",
+               {
+                "var": "exp"
+               },
+               ". Make a new list from the current saved project."
+              ]
+             }
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "type": "setVar",
+      "inputs": {
+       "name": "checked",
+       "value": {
+        "type": "mathArithmetic",
+        "inputs": {
+         "op": "ADD",
+         "a": {
+          "var": "checked"
+         },
+         "b": 1
+        }
+       }
+      }
+     }
+    ],
+    "next": "s15"
+   },
+   "s15": {
+    "type": "setVar",
+    "inputs": {
+     "name": "groups",
+     "value": []
+    },
+    "next": "s16"
+   },
+   "s16": {
+    "type": "setVar",
+    "inputs": {
+     "name": "lastG",
+     "value": ""
+    },
+    "next": "s17"
+   },
+   "s17": {
+    "type": "forEachListItem",
+    "inputs": {
+     "list": {
+      "var": "rows"
+     },
+     "itemVar": "row"
+    },
+    "body": [
+     {
+      "type": "if",
+      "inputs": {
+       "branches": [
+        {
+         "condition": {
+          "type": "logicCompare",
+          "inputs": {
+           "op": "NEQ",
+           "a": {
+            "type": "listGet",
+            "inputs": {
+             "list": {
+              "var": "row"
+             },
+             "where": "INDEX",
+             "index": 0
+            }
+           },
+           "b": {
+            "var": "lastG"
+           }
+          }
+         },
+         "body": [
+          {
+           "type": "listPush",
+           "inputs": {
+            "name": "groups",
+            "value": {
+             "type": "listGet",
+             "inputs": {
+              "list": {
+               "var": "row"
+              },
+              "where": "INDEX",
+              "index": 0
+             }
+            }
+           }
+          },
+          {
+           "type": "setVar",
+           "inputs": {
+            "name": "lastG",
+            "value": {
+             "type": "listGet",
+             "inputs": {
+              "list": {
+               "var": "row"
+              },
+              "where": "INDEX",
+              "index": 0
+             }
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     }
+    ],
+    "next": "s18"
+   },
+   "s18": {
+    "type": "setVar",
+    "inputs": {
+     "name": "groupCount",
+     "value": {
+      "type": "listLength",
+      "inputs": {
+       "list": {
+        "var": "groups"
+       }
+      }
+     }
+    },
+    "next": "s19"
+   },
+   "s19": {
+    "type": "if",
+    "inputs": {
+     "branches": [
+      {
+       "condition": {
+        "type": "logicNegate",
+        "inputs": {
+         "value": {
+          "type": "uiConfirm",
+          "inputs": {
+           "message": {
+            "type": "textJoin",
+            "inputs": {
+             "items": [
+              "All ",
+              {
+               "var": "checked"
+              },
+              " listed items were found where expected.\n\nRemove ",
+              {
+               "var": "groupCount"
+              },
+              " no-dialogue clips from \"",
+              {
+               "var": "seqName"
+              },
+              "\" with ripple delete?\n\nThis takes about one second per clip."
+             ]
+            }
+           }
+          }
+         }
+        }
+       },
+       "body": [
+        {
+         "type": "endProgram"
+        }
+       ]
+      }
+     ]
+    },
+    "next": "s20"
+   },
+   "s20": {
+    "type": "listPush",
+    "inputs": {
+     "name": "rows",
+     "value": [
+      "END",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    "next": "s21"
+   },
+   "s21": {
+    "type": "setVar",
+    "inputs": {
+     "name": "cur",
+     "value": ""
+    },
+    "next": "s22"
+   },
+   "s22": {
+    "type": "setVar",
+    "inputs": {
+     "name": "items",
+     "value": []
+    },
+    "next": "s23"
+   },
+   "s23": {
+    "type": "setVar",
+    "inputs": {
+     "name": "removed",
+     "value": 0
+    },
+    "next": "s24"
+   },
+   "s24": {
+    "type": "setVar",
+    "inputs": {
+     "name": "failed",
+     "value": 0
+    },
+    "next": "s25"
+   },
+   "s25": {
+    "type": "setVar",
+    "inputs": {
+     "name": "failedList",
+     "value": []
+    },
+    "next": "s26"
+   },
+   "s26": {
+    "type": "forEachListItem",
+    "inputs": {
+     "list": {
+      "var": "rows"
+     },
+     "itemVar": "row"
+    },
+    "body": [
+     {
+      "type": "if",
+      "inputs": {
+       "branches": [
+        {
+         "condition": {
+          "type": "logicOperation",
+          "inputs": {
+           "op": "AND",
+           "a": {
+            "type": "logicCompare",
+            "inputs": {
+             "op": "NEQ",
+             "a": {
+              "type": "listGet",
+              "inputs": {
+               "list": {
+                "var": "row"
+               },
+               "where": "INDEX",
+               "index": 0
+              }
+             },
+             "b": {
+              "var": "cur"
+             }
+            }
+           },
+           "b": {
+            "type": "logicCompare",
+            "inputs": {
+             "op": "NEQ",
+             "a": {
+              "var": "cur"
+             },
+             "b": ""
+            }
+           }
+          }
+         },
+         "body": [
+          {
+           "type": "prSequenceRemoveItems",
+           "inputs": {
+            "items": {
+             "var": "items"
+            },
+            "sequence": {
+             "var": "seqRef"
+            },
+            "ripple": true,
+            "onError": "CONTINUE",
+            "storeResultIn": "ok"
+           }
+          },
+          {
+           "type": "if",
+           "inputs": {
+            "branches": [
+             {
+              "condition": {
+               "var": "ok"
+              },
+              "body": [
+               {
+                "type": "setVar",
+                "inputs": {
+                 "name": "removed",
+                 "value": {
+                  "type": "mathArithmetic",
+                  "inputs": {
+                   "op": "ADD",
+                   "a": {
+                    "var": "removed"
+                   },
+                   "b": 1
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            ],
+            "elseBody": [
+             {
+              "type": "setVar",
+              "inputs": {
+               "name": "failed",
+               "value": {
+                "type": "mathArithmetic",
+                "inputs": {
+                 "op": "ADD",
+                 "a": {
+                  "var": "failed"
+                 },
+                 "b": 1
+                }
+               }
+              }
+             },
+             {
+              "type": "listPush",
+              "inputs": {
+               "name": "failedList",
+               "value": {
+                "var": "cur"
+               }
+              }
+             }
+            ]
+           }
+          },
+          {
+           "type": "esConsoleLog",
+           "inputs": {
+            "message": {
+             "type": "textJoin",
+             "inputs": {
+              "items": [
+               "PROGRESS|workflow=remove-no-dialogue|phase=REMOVE|current=",
+               {
+                "type": "mathArithmetic",
+                "inputs": {
+                 "op": "ADD",
+                 "a": {
+                  "var": "removed"
+                 },
+                 "b": {
+                  "var": "failed"
+                 }
+                }
+               },
+               "|total=",
+               {
+                "var": "groupCount"
+               },
+               "|unit=clip"
+              ]
+             }
+            }
+           }
+          },
+          {
+           "type": "setVar",
+           "inputs": {
+            "name": "items",
+            "value": []
+           }
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "type": "setVar",
+      "inputs": {
+       "name": "cur",
+       "value": {
+        "type": "listGet",
+        "inputs": {
+         "list": {
+          "var": "row"
+         },
+         "where": "INDEX",
+         "index": 0
+        }
+       }
+      }
+     },
+     {
+      "type": "if",
+      "inputs": {
+       "branches": [
+        {
+         "condition": {
+          "type": "logicCompare",
+          "inputs": {
+           "op": "NEQ",
+           "a": {
+            "var": "cur"
+           },
+           "b": "END"
+          }
+         },
+         "body": [
+          {
+           "type": "listPush",
+           "inputs": {
+            "name": "items",
+            "value": {
+             "type": "textJoin",
+             "inputs": {
+              "items": [
+               {
+                "var": "seqRef"
+               },
+               "::TRACK\\",
+               {
+                "type": "listGet",
+                "inputs": {
+                 "list": {
+                  "var": "row"
+                 },
+                 "where": "INDEX",
+                 "index": 1
+                }
+               },
+               "#",
+               {
+                "type": "listGet",
+                "inputs": {
+                 "list": {
+                  "var": "row"
+                 },
+                 "where": "INDEX",
+                 "index": 2
+                }
+               },
+               "::ITEM\\CLIP#",
+               {
+                "type": "listGet",
+                "inputs": {
+                 "list": {
+                  "var": "row"
+                 },
+                 "where": "INDEX",
+                 "index": 3
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     }
+    ],
+    "next": "s27"
+   },
+   "s27": {
+    "type": "esConsoleLog",
+    "inputs": {
+     "message": {
+      "type": "textJoin",
+      "inputs": {
+       "items": [
+        "SUMMARY|workflow=remove-no-dialogue|removed=",
+        {
+         "var": "removed"
+        },
+        "|failed=",
+        {
+         "var": "failed"
+        }
+       ]
+      }
+     }
+    },
+    "next": "s28"
+   },
+   "s28": {
+    "type": "if",
+    "inputs": {
+     "branches": [
+      {
+       "condition": {
+        "type": "logicCompare",
+        "inputs": {
+         "op": "EQ",
+         "a": {
+          "var": "failed"
+         },
+         "b": 0
+        }
+       },
+       "body": [
+        {
+         "type": "uiShowMessage",
+         "inputs": {
+          "message": {
+           "type": "textJoin",
+           "inputs": {
+            "items": [
+             "Done. Removed ",
+             {
+              "var": "removed"
+             },
+             " no-dialogue clips from \"",
+             {
+              "var": "seqName"
+             },
+             "\".\n\nCheck the result, then save the project copy."
+            ]
+           }
+          }
+         }
+        }
+       ]
+      }
+     ],
+     "elseBody": [
+      {
+       "type": "uiShowMessage",
+       "inputs": {
+        "message": {
+         "type": "textJoin",
+         "inputs": {
+          "items": [
+           "Removed ",
+           {
+            "var": "removed"
+           },
+           " clips. ",
+           {
+            "var": "failed"
+           },
+           " could not be removed (clip numbers from the report: ",
+           {
+            "type": "jsonStringify",
+            "inputs": {
+             "value": {
+              "var": "failedList"
+             }
+            }
+           },
+           "). Premiere may have refused a ripple delete because another track has a clip at that time."
+          ]
+         }
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ "metadata": {
+  "title": "Remove Listed No-Dialogue Clips",
+  "descriptionMarkdown": "Removes, with ripple delete, the clips listed in a removal list made by the **No-Dialogue Clip Finder** web page (clips whose transcript has no words and that are not set to Ignore Transcription).\n\n1. Save the project, make the list from the saved `.prproj` with the finder page.\n2. Open the same sequence so it is active, then run this script and choose the `removal list.csv`.\n\nBefore removing anything it checks the clip count on each track and the start time of every listed clip, and stops if anything differs. Work on a copy of the project. Runs without AI."
+ }
+}

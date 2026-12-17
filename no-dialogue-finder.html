@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No-Dialogue Clip Finder for Premiere Pro</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #dddbd5;
+    --accent: #2f5d8a; --accent-ink: #ffffff; --warn: #9a5b00; --del: #a33a2a; --ok: #2e6b3a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1b1b1a; --panel: #242423; --ink: #ecebe7; --muted: #a3a19b; --line: #3a3a38;
+            --accent: #7fb0e0; --accent-ink: #10202f; --warn: #e0a64a; --del: #ef8a78; --ok: #8fcf9b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); margin: 0 0 24px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+            padding: 18px 20px; margin-bottom: 16px; }
+  h2 { font-size: 15px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .step { display: inline-block; width: 22px; height: 22px; border-radius: 50%; background: var(--accent);
+          color: var(--accent-ink); text-align: center; font-size: 13px; line-height: 22px; margin-right: 8px; }
+  #drop { border: 2px dashed var(--line); border-radius: 8px; padding: 26px; text-align: center; cursor: pointer; }
+  #drop.hover { border-color: var(--accent); }
+  #drop strong { color: var(--accent); }
+  select, button { font: inherit; }
+  select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel);
+           color: var(--ink); max-width: 100%; }
+  button { padding: 8px 14px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent);
+           color: var(--accent-ink); cursor: pointer; margin: 4px 8px 4px 0; }
+  button.secondary { background: transparent; color: var(--accent); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  label { margin-right: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 6px 0 14px; }
+  .stat { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .stat.del b { color: var(--del); }
+  .note { color: var(--muted); font-size: 13px; }
+  .warn { color: var(--warn); }
+  .err { color: var(--del); font-weight: 600; }
+  .tablewrap { max-height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { position: sticky; top: 0; background: var(--panel); }
+  td.words { white-space: normal; min-width: 180px; color: var(--muted); }
+  tr.c-del td.cls { color: var(--del); font-weight: 600; }
+  tr.c-ign td.cls { color: var(--muted); }
+  tr.c-dlg td.cls { color: var(--ok); }
+  .hidden { display: none; }
+  code { font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>No-Dialogue Clip Finder</h1>
+  <p class="lede">Finds clips in a Premiere Pro sequence whose transcript has no words, skipping clips set to
+    <em>Ignore Transcription</em>. It makes a removal list for the Automation Agent script and a full clip report.
+    Your project file is read on this computer only; nothing is uploaded.</p>
+
+  <section>
+    <h2><span class="step">1</span>Choose the project file</h2>
+    <div id="drop">Drop a saved <strong>.prproj</strong> file here, or <strong>click to choose</strong> one.
+      <input id="file" type="file" accept=".prproj" class="hidden"></div>
+    <p id="fileStatus" class="note"></p>
+  </section>
+
+  <section id="seqSection" class="hidden">
+    <h2><span class="step">2</span>Choose the sequence</h2>
+    <select id="seq"></select>
+    <p class="note">Pick the sequence you will run the removal on. Duration and clip count are shown to tell
+      sequences with the same name apart.</p>
+    <label><input type="checkbox" id="fillers"> Count filler words (um, uh) as dialogue</label>
+    <p><button id="run">Find no-dialogue clips</button></p>
+  </section>
+
+  <section id="resSection" class="hidden">
+    <h2><span class="step">3</span>Results</h2>
+    <div class="stats" id="stats"></div>
+    <p id="resNote" class="note"></p>
+    <p>
+      <button id="dlList">1. Download removal list (for the script)</button>
+      <button id="dlReport" class="secondary">2. Download clip report (optional, to read)</button>
+    </p>
+    <p id="dlNote" class="note"></p>
+    <p class="note">Both files go to your browser's <b>Downloads</b> folder. The script needs the file ending in
+      <b>removal list.csv</b>. Then open a <b>copy</b> of the project in Premiere, open this sequence so it is active, and run
+      <b>Remove Listed No-Dialogue Clips</b> in Automation Agent. It asks for the removal list.</p>
+    <p>
+      <label><input type="radio" name="show" value="del" checked> Show clips to remove</label>
+      <label><input type="radio" name="show" value="all"> Show all clips</label>
+    </p>
+    <div class="tablewrap"><table id="tbl"></table></div>
+  </section>
+
+  <p class="note">Version 1.1 (December 2026). Tested with Premiere Pro 26.x and 27.0 project files. The transcript must be
+    saved in the project (the clips were transcribed). Clips with speed changes are matched at 100% speed.</p>
+</main>
+
+<script>
+"use strict";
+const TPS = 254016000000;
+
+// ---------- stored transcript decoder (FlatBuffers, read without a schema) ----------
+function decodeWords(b) {
+  const n = b.length, dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const out = [], dec = new TextDecoder("utf-8", { fatal: true });
+  const LIM_ST = 100000000000000000n, LIM_DU = 10000000000000000n;
+  for (let t = 0; t < n - 8; t += 4) {
+    const vt = t - dv.getInt32(t, true);
+    if (!(vt >= 0 && vt < n - 4)) continue;
+    const vs = dv.getUint16(vt, true), ts = dv.getUint16(vt + 2, true);
+    if (vs < 8 || vs > 40 || vs % 2 || ts < 16 || ts > 64) continue;
+    const cnt = (vs - 4) / 2, offs = [];
+    for (let i = 0; i < cnt; i++) offs.push(dv.getUint16(vt + 4 + 2 * i, true));
+    if (offs.length < 3 || !offs[0] || !offs[1] || offs[0] + 8 > ts || offs[1] + 8 > ts) continue;
+    if (t + offs[0] + 8 > n || t + offs[1] + 8 > n) continue;
+    const st = dv.getBigInt64(t + offs[0], true), du = dv.getBigInt64(t + offs[1], true);
+    if (!(st >= 0n && st < LIM_ST && du >= 0n && du < LIM_DU)) continue;
+    let txt = "";
+    if (offs[2]) {
+      const p = t + offs[2];
+      if (p + 4 > n) continue;
+      const sp = p + dv.getUint32(p, true);
+      if (sp >= n - 4) continue;
+      const L = dv.getUint32(sp, true);
+      if (L > 200 || sp + 4 + L >= n || b[sp + 4 + L] !== 0) continue;
+      try { txt = dec.decode(b.subarray(sp + 4, sp + 4 + L)); } catch (e) { continue; }
+      if (/[\u0000-\u001f]/.test(txt)) continue;
+    }
+    const f6 = offs.length > 6 && offs[6] && t + offs[6] + 4 <= n ? dv.getUint32(t + offs[6], true) : null;
+    const f7 = offs.length > 7 && offs[7] && t + offs[7] + 4 <= n ? dv.getUint32(t + offs[7], true) : null;
+    let kind;
+    if (f6 === 3) kind = "pause"; else if (f7 === 1) kind = "filler"; else if (txt) kind = "word"; else continue;
+    const s = Number(st);
+    out.push([s, s + Number(du), kind, txt]);
+  }
+  out.sort((a, c) => a[0] - c[0] || a[1] - c[1]);
+  return out;
+}
+
+function b64ToBytes(s) {
+  const bin = atob(s.replace(/\s+/g, "")), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return u;
+}
+
+// ---------- project model ----------
+const kid = (e, name) => { if (!e) return null; for (const c of e.children) if (c.tagName === name) return c; return null; };
+const path = (e, ...names) => { for (const nm of names) { e = kid(e, nm); if (!e) return null; } return e; };
+const txt = (e) => (e ? e.textContent : null);
+
+class Project {
+  constructor(xmlText) {
+    const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+    if (doc.getElementsByTagName("parsererror").length) throw new Error("This file could not be read as a Premiere project.");
+    this.root = doc.documentElement;
+    if (this.root.tagName !== "PremiereData") throw new Error("This does not look like a Premiere Pro project file.");
+    this.byid = new Map(); this.byuid = new Map(); this.words = new Map(); this.link = new Map();
+    for (const e of this.root.children) {
+      const id = e.getAttribute("ObjectID"), uid = e.getAttribute("ObjectUID");
+      if (id) this.byid.set(id, e);
+      if (uid) this.byuid.set(uid, e);
+      if (e.tagName === "Link") {
+        const ids = [...e.getElementsByTagName("TrackItem")].map(t => t.getAttribute("ObjectRef")).filter(Boolean);
+        for (const i of ids) { if (!this.link.has(i)) this.link.set(i, new Set()); ids.forEach(x => this.link.get(i).add(x)); }
+      }
+    }
+  }
+  ref(e) {
+    if (!e) return null;
+    const r = e.getAttribute("ObjectRef"); if (r) return this.byid.get(r) || null;
+    const u = e.getAttribute("ObjectURef"); if (u) return this.byuid.get(u) || null;
+    return null;
+  }
+  sequences() {
+    const out = [];
+    for (const s of this.root.children) {
+      if (s.tagName !== "Sequence" || !s.getAttribute("ObjectUID")) continue;
+      const tracks = { VIDEO: [], AUDIO: [] }; let frameTicks = null;
+      for (const g of s.getElementsByTagName("TrackGroup")) {
+        const grp = this.ref(kid(g, "Second")); if (!grp) continue;
+        const kind = { VideoTrackGroup: "VIDEO", AudioTrackGroup: "AUDIO" }[grp.tagName]; if (!kind) continue;
+        const tg = path(grp, "TrackGroup");
+        if (kind === "VIDEO") frameTicks = Number(txt(kid(tg, "FrameRate"))) || null;
+        const trs = [...kid(tg, "Tracks").children].sort((a, c) => +a.getAttribute("Index") - +c.getAttribute("Index"));
+        tracks[kind] = trs.map(t => this.ref(t));
+      }
+      const seq = { uid: s.getAttribute("ObjectUID"), name: txt(kid(s, "Name")) || "(unnamed)", tracks,
+                    fps: frameTicks ? TPS / frameTicks : 30 };
+      let end = 0, clips = 0;
+      for (const k of ["VIDEO", "AUDIO"]) for (const t of tracks[k]) {
+        if (!t) continue; const its = this.trackItems(t); clips += its.length;
+        for (const it of its) end = Math.max(end, it[1]);
+      }
+      seq.end = end; seq.clips = clips; out.push(seq);
+    }
+    return out;
+  }
+  trackItems(trk) {
+    if (trk._items) return trk._items;
+    const items = [];
+    for (const r of trk.getElementsByTagName("TrackItem")) {
+      const id = r.getAttribute("ObjectRef"); if (!id) continue;
+      const e = this.byid.get(id); if (!e || !e.tagName.endsWith("ClipTrackItem")) continue;
+      const ti = path(e, "ClipTrackItem", "TrackItem");
+      items.push([Number(txt(kid(ti, "Start")) || 0), Number(txt(kid(ti, "End")) || 0), e]);
+    }
+    items.sort((a, c) => a[0] - c[0]);
+    return (trk._items = items);
+  }
+  wordsForMaster(mc) {
+    if (!mc) return null;
+    const uid = mc.getAttribute("ObjectUID");
+    if (this.words.has(uid)) return this.words.get(uid);
+    let words = null;
+    for (const c of mc.getElementsByTagName("Clip")) {
+      const ce = this.ref(c);
+      if (ce && ce.tagName === "TranscriptClip") {
+        const doc = this.ref(kid(ce, "TranscriptTextSegments"));
+        const d = doc && txt(kid(doc, "TranscriptData"));
+        if (d) words = decodeWords(b64ToBytes(d));
+      }
+    }
+    this.words.set(uid, words);
+    return words;
+  }
+  audioInfo(e) {
+    const sub = this.ref(path(e, "ClipTrackItem", "SubClip"));
+    const clip = sub ? this.ref(kid(sub, "Clip")) : null;
+    const mc = sub ? this.ref(kid(sub, "MasterClip")) : null;
+    const inpt = clip ? Number(txt(path(clip, "Clip", "InPoint")) || 0) : 0;
+    const ign = e.getElementsByTagName("BE.Transcript.IgnoreTranscriptForTrackItem")[0];
+    return { ignored: !!ign && ign.textContent === "true", inpoint: inpt, master: mc,
+             source: (sub && txt(kid(sub, "Name"))) || "" };
+  }
+}
+
+function analyze(proj, seq, countFillers) {
+  const pos = new Map(); // ObjectID -> [kind, trackIndex, ordinal, start, end]
+  for (const kind of ["VIDEO", "AUDIO"]) seq.tracks[kind].forEach((trk, ti) => {
+    if (!trk) return;
+    proj.trackItems(trk).forEach(([st, en, e], o) => pos.set(e.getAttribute("ObjectID"), [kind, ti, o, st, en]));
+  });
+  const order = [...pos.entries()].sort((a, c) => a[1][3] - c[1][3] || (a[1][0] < c[1][0] ? -1 : a[1][0] > c[1][0] ? 1 : 0) || a[1][1] - c[1][1]);
+  const seen = new Set(), groups = [];
+  for (const [oid] of order) {
+    if (seen.has(oid)) continue;
+    const g = new Set([oid]);
+    for (const i of (proj.link.get(oid) || [])) if (pos.has(i)) g.add(i);
+    g.forEach(i => seen.add(i));
+    groups.push([...g].sort((a, c) => ((pos.get(a)[0] !== "VIDEO") - (pos.get(c)[0] !== "VIDEO")) || pos.get(a)[1] - pos.get(c)[1]));
+  }
+  // overlap index per track for the blocked check
+  const rows = [];
+  for (const g of groups) {
+    const auds = g.filter(i => pos.get(i)[0] === "AUDIO");
+    const st = Math.min(...g.map(i => pos.get(i)[3])), en = Math.max(...g.map(i => pos.get(i)[4]));
+    let info = null, nwords = 0, first = [], ignored = false, notrans = false;
+    for (const a of auds) {
+      const inf = proj.audioInfo(proj.byid.get(a)); info = info || inf;
+      ignored = ignored || inf.ignored;
+      const ws = proj.wordsForMaster(inf.master);
+      if (ws === null) { notrans = true; continue; }
+      const s0 = inf.inpoint, s1 = s0 + (pos.get(a)[4] - pos.get(a)[3]);
+      const inside = ws.filter(w => (w[2] === "word" || (countFillers && w[2] === "filler")) && w[0] < s1 && w[1] > s0);
+      nwords = Math.max(nwords, inside.length);
+      if (inside.length > first.length) first = inside.slice(0, 8).map(w => w[3]);
+    }
+    let cls;
+    if (!auds.length) cls = "video only";
+    else if (ignored) cls = "ignored";
+    else if (notrans && nwords === 0) cls = "no transcript";
+    else if (nwords === 0) cls = "NO WORDS";
+    else cls = "dialogue";
+    let blocked = "";
+    if (cls === "NO WORDS") {
+      const gs = new Set(g);
+      for (const [oid, p] of pos) if (!gs.has(oid) && p[3] < en && p[4] > st) { blocked = p[0][0] + (p[1] + 1); break; }
+    }
+    rows.push({ start: st, end: en, cls, blocked, words: nwords, first: first.join(" "),
+                source: info ? info.source : "", inpoint: info ? info.inpoint : 0,
+                items: g.map(i => pos.get(i)) });
+  }
+  return rows;
+}
+
+// ---------- output ----------
+function tc(sec, fps) {
+  const nom = Math.round(fps), fr = Math.round(sec * fps);
+  let f = fr % nom, s = Math.floor(fr / nom), m = Math.floor(s / 60), h = Math.floor(m / 60);
+  s %= 60; m %= 60;
+  const p = (x) => String(x).padStart(2, "0");
+  return `${p(h)}:${p(m)}:${p(s)}:${p(f)}`;
+}
+const csvCell = (v) => { v = String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+const csv = (rows) => rows.map(r => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+function download(name, text, bom) {
+  const blob = new Blob([bom ? "\ufeff" + text : text], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+const safe = (s) => s.replace(/[\\/:*?"<>|]+/g, "_").trim().slice(0, 80) || "sequence";
+
+function removalList(seq, rows, proj) {
+  const out = [["NAME", seq.name]];
+  for (const kind of ["VIDEO", "AUDIO"]) seq.tracks[kind].forEach((t, i) => {
+    if (t) { const n = proj.trackItems(t).length; if (n) out.push(["CHECK", kind, i, n]); }
+  });
+  const del = rows.map((r, i) => [r, i + 1]).filter(([r]) => r.cls === "NO WORDS" && !r.blocked);
+  del.sort((a, c) => c[0].start - a[0].start);
+  for (const [r, n] of del) for (const it of r.items)
+    out.push(["REMOVE", n, it[0], it[1], it[2], Math.round(it[3] / TPS * 100)]);
+  return out;
+}
+function report(seq, rows) {
+  const out = [["#", "Start", "End", "Duration", "Start s", "End s", "Class", "Action", "Words", "First words",
+                "Source", "Source in s", "Tracks"]];
+  rows.forEach((r, i) => {
+    const s = r.start / TPS, e = r.end / TPS;
+    const act = r.cls === "NO WORDS" ? (r.blocked ? "Keep (other clip on " + r.blocked + ")" : "REMOVE") : "Keep";
+    out.push([i + 1, tc(s, seq.fps), tc(e, seq.fps), tc(e - s, seq.fps), s.toFixed(4), e.toFixed(4), r.cls, act,
+              r.words, r.first, r.source, (r.inpoint / TPS).toFixed(3),
+              r.items.map(it => it[0][0] + (it[1] + 1)).join(" ")]);
+  });
+  return out;
+}
+
+// ---------- UI ----------
+const $ = (id) => document.getElementById(id);
+let proj = null, seqs = [], cur = null, fileBase = "project";
+
+async function readProject(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  if (buf[0] === 0x1f && buf[1] === 0x8b) {
+    const ds = new DecompressionStream("gzip");
+    return await new Response(new Blob([buf]).stream().pipeThrough(ds)).text();
+  }
+  return new TextDecoder().decode(buf);
+}
+
+async function loadFile(file) {
+  $("fileStatus").textContent = "Reading " + file.name + " …"; $("fileStatus").className = "note";
+  $("seqSection").classList.add("hidden"); $("resSection").classList.add("hidden");
+  try {
+    const t = await readProject(file);
+    proj = new Project(t);
+    seqs = proj.sequences();
+    if (!seqs.length) throw new Error("No sequences were found in this project.");
+    fileBase = file.name.replace(/\.prproj$/i, "");
+    const counts = {};
+    seqs.forEach(s => counts[s.name] = (counts[s.name] || 0) + 1);
+    const nth = {};
+    $("seq").innerHTML = "";
+    seqs.forEach((s, i) => {
+      nth[s.name] = (nth[s.name] || 0) + 1;
+      const o = document.createElement("option"); o.value = i;
+      o.textContent = `${s.name}${counts[s.name] > 1 ? " (" + nth[s.name] + ")" : ""} — ${tc(s.end / TPS, s.fps).slice(0, 8)}, ${s.clips} clips`;
+      $("seq").appendChild(o);
+    });
+    $("fileStatus").textContent = `${file.name}: ${seqs.length} sequence${seqs.length > 1 ? "s" : ""} found.`;
+    $("seqSection").classList.remove("hidden");
+  } catch (e) {
+    $("fileStatus").textContent = e.message || String(e); $("fileStatus").className = "err";
+  }
+}
+
+function run() {
+  const seq = seqs[+$("seq").value];
+  const rows = analyze(proj, seq, $("fillers").checked);
+  cur = { seq, rows };
+  const c = (k) => rows.filter(r => r.cls === k).length;
+  const del = rows.filter(r => r.cls === "NO WORDS" && !r.blocked);
+  const blocked = rows.filter(r => r.cls === "NO WORDS" && r.blocked).length;
+  const dur = del.reduce((a, r) => a + (r.end - r.start), 0) / TPS;
+  $("stats").innerHTML = [
+    ["del", del.length, "clips to remove"], ["", tc(dur, seq.fps).slice(0, 8), "time removed"],
+    ["", c("dialogue"), "with dialogue"], ["", c("ignored"), "Ignore Transcription"],
+  ].map(([k, v, l]) => `<div class="stat ${k}"><b>${v}</b><span>${l}</span></div>`).join("");
+  const notes = [];
+  if (c("no transcript")) notes.push(`${c("no transcript")} clip(s) come from media with no saved transcript and are kept.`);
+  if (blocked) notes.push(`<span class="warn">${blocked} no-dialogue clip(s) overlap another clip on a different track and are kept; see the report.</span>`);
+  if (c("video only")) notes.push(`${c("video only")} video-only clip(s) are kept.`);
+  if (!rows.some(r => r.cls === "dialogue")) notes.push(`<span class="warn">No clip has transcript words. Transcribe the media in Premiere and save the project first.</span>`);
+  $("resNote").innerHTML = notes.join(" ");
+  $("dlList").disabled = del.length === 0;
+  drawTable();
+  $("resSection").classList.remove("hidden");
+}
+
+function drawTable() {
+  if (!cur) return;
+  const all = document.querySelector('input[name="show"]:checked').value === "all";
+  const { seq, rows } = cur;
+  const cl = { "NO WORDS": "c-del", ignored: "c-ign", dialogue: "c-dlg" };
+  let h = "<tr><th>#</th><th>Start</th><th>Duration</th><th>Class</th><th>Words</th><th>First words</th></tr>";
+  let shown = 0;
+  rows.forEach((r, i) => {
+    if (!all && r.cls !== "NO WORDS") return;
+    if (++shown > 3000) return;
+    const s = r.start / TPS, e = r.end / TPS;
+    const label = r.cls === "NO WORDS" && r.blocked ? "NO WORDS (kept: " + r.blocked + ")" : r.cls;
+    h += `<tr class="${cl[r.cls] || ""}"><td>${i + 1}</td><td>${tc(s, seq.fps)}</td><td>${tc(e - s, seq.fps)}</td>` +
+         `<td class="cls">${label}</td><td>${r.words}</td><td class="words">${r.first.replace(/</g, "&lt;")}</td></tr>`;
+  });
+  if (shown > 3000) h += `<tr><td colspan="6">… ${shown - 3000} more in the report</td></tr>`;
+  $("tbl").innerHTML = h;
+}
+
+$("drop").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", (e) => e.target.files[0] && loadFile(e.target.files[0]));
+$("drop").addEventListener("dragover", (e) => { e.preventDefault(); $("drop").classList.add("hover"); });
+$("drop").addEventListener("dragleave", () => $("drop").classList.remove("hover"));
+$("drop").addEventListener("drop", (e) => { e.preventDefault(); $("drop").classList.remove("hover"); if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+$("run").addEventListener("click", run);
+document.querySelectorAll('input[name="show"]').forEach(r => r.addEventListener("change", drawTable));
+$("dlList").addEventListener("click", () => {
+  const name = `${fileBase} - ${safe(cur.seq.name)} - removal list.csv`;
+  download(name, csv(removalList(cur.seq, cur.rows, proj)), false);
+  $("dlNote").innerHTML = `Saved <b>${name.replace(/</g, "&lt;")}</b> to Downloads. This is the file to choose when the script asks.`;
+});
+$("dlReport").addEventListener("click", () => download(`${fileBase} - ${safe(cur.seq.name)} - clip report.csv`, csv(report(cur.seq, cur.rows)), true));
+
+// test hook (headless checks)
+window.__finder = { Project, analyze, removalList, report };
+</script>
+</body>
+</html>
