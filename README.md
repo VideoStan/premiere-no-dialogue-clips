@@ -10,6 +10,8 @@ alone the clips you set to **Ignore Transcription**.
   Agent**, a Premiere extension from mamoworld. It removes the listed clips with a ripple delete. Automation Agent is
   a paid extension with a free trial. The script runs without AI.
 
+**[Open the No-Dialogue Clip Finder](no-dialogue-finder.html)** · **<a href="Remove%20Listed%20No-Dialogue%20Clips.dsl.json" download>Download the Automation Agent script</a>** (right-click and choose *Save link as* if it opens as text)
+
 ## What you need
 
 - Premiere Pro 26.5 or later. The clips must be transcribed and the project saved.
@@ -22,13 +24,13 @@ alone the clips you set to **Ignore Transcription**.
    following steps on the copy. Your media isn't changed.
 2. **Save the copy** (Ctrl+S / Cmd+S). The finder reads the file on disk, so it has to be saved just before you
    make the list.
-3. **Make the list.** Open `no-dialogue-finder.html` in your browser (double-click it). Drop the saved `.prproj` on
+3. **Make the list.** Open the **No-Dialogue Clip Finder** (link at the top of this page, or double-click `no-dialogue-finder.html` if you downloaded it). Drop the saved `.prproj` on
    the page, choose the sequence and click **Find no-dialogue clips**. Check the results table, then click
    **1. Download removal list**. This saves a file ending in `removal list.csv` to your Downloads folder; it is
    the file the script needs. **2. Download clip report** is optional: a table of every clip and why it was kept
    or listed, for reading in Excel.
 4. **Load the script.** In the Automation Agent panel, click **Load** at the top and choose
-   `Remove Listed No-Dialogue Clips.dsl.json`. (To keep it handy, you can also put the file in your Automation
+   `Remove Listed No-Dialogue Clips.dsl.json` (the script you downloaded from the link at the top). (To keep it handy, you can also put the file in your Automation
    Agent User Library folder and refresh the Library.)
 5. **Open the sequence** in the Timeline so it is the active sequence. Don't edit it after step 2.
 6. **Run the script.** Click **Run** in the panel and choose the removal list when asked. The script
